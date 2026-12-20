@@ -4,8 +4,9 @@ import { Article, ensureSchema, pool } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-export default async function ArticlePage({ params }: { params: { id: string } }) {
-  const id = Number(params.id);
+export default async function ArticlePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id: rawId } = await params;
+  const id = Number(rawId);
   if (!Number.isInteger(id)) notFound();
 
   await ensureSchema();
