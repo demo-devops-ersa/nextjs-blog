@@ -1,41 +1,42 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ensureSchema, pool } from "@/lib/db";
+import { apiFetch } from "@/lib/api";
 import { logError, logInfo } from "@/lib/logger";
 
 export async function GET() {
   try {
-    await ensureSchema();
-    const { rows } = await pool.query(
-      "SELECT id, title, content, author, created_at FROM articles ORDER BY created_at DESC"
-    );
-    logInfo("list_articles", { count: rows.length });
-    return NextResponse.json(rows);
+    const res = await apiFetch("/api/posts");
+    const data = await res.json();
+    if (!res.ok) {
+      return NextResponse.json(data, { status: res.status });
+    }
+    logInfo("list_articles", { count: Array.isArray(data) ? data.length : 0 });
+    return NextResponse.json(data);
   } catch (error) {
     logError("list_articles_failed", error);
-    return NextResponse.json({ error: "Failed to fetch articles" }, { status: 500 });
+    return NextResponse.json({ error: "Failed to reach golang-blog-api" }, { status: 502 });
   }
 }
 
 export async function POST(req: NextRequest) {
   try {
-    await ensureSchema();
     const body = await req.json();
-    const title = String(body.title ?? "").trim();
-    const content = String(body.content ?? "").trim();
-    const author = String(body.author ?? "Anonymous").trim() || "Anonymous";
-
-    if (!title || !content) {
-      return NextResponse.json({ error: "title and content are required" }, { status: 400 });
-    }
-
-    const { rows } = await pool.query(
-      "INSERT INTO articles (title, content, author) VALUES ($1, $2, $3) RETURNING id, title, content, author, created_at",
-      [title, content, author]
+    const adminKey = req.headers.get("x-admin-key") || undefined;
+    const res = await apiFetch(
+      "/api/posts",
+      {
+        method: "POST",
+        body: JSON.stringify(body),
+      },
+      adminKey
     );
-    logInfo("create_article", { id: rows[0].id, title });
-    return NextResponse.json(rows[0], { status: 201 });
+    const data = await res.json();
+    if (!res.ok) {
+      return NextResponse.json(data, { status: res.status });
+    }
+    logInfo("create_article", { id: data.id, title: data.title });
+    return NextResponse.json(data, { status: 201 });
   } catch (error) {
     logError("create_article_failed", error);
-    return NextResponse.json({ error: "Failed to create article" }, { status: 500 });
+    return NextResponse.json({ error: "Failed to create article via API" }, { status: 502 });
   }
 }
