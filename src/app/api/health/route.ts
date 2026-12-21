@@ -1,13 +1,26 @@
 import { NextResponse } from "next/server";
-import { pool } from "@/lib/db";
-import { logError } from "@/lib/logger";
+import { getAppConfig } from "@/lib/config";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
+  const cfg = getAppConfig();
+  let apiStatus = "unreachable";
+
   try {
-    await pool.query("SELECT 1");
-    return NextResponse.json({ status: "healthy", postgres: "ok" });
-  } catch (error) {
-    logError("healthcheck_failed", error);
-    return NextResponse.json({ status: "unhealthy", postgres: "error" }, { status: 503 });
+    const res = await fetch(`${cfg.apiBaseUrl}/health`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(2500),
+    });
+    apiStatus = res.ok ? "ok" : `http_${res.status}`;
+  } catch {
+    apiStatus = "unreachable";
   }
+
+  return NextResponse.json({
+    status: "healthy",
+    env: cfg.appEnv,
+    api_base_url: cfg.apiBaseUrl,
+    api_status: apiStatus,
+  });
 }

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Next.js Fullstack Blog",
-  description: "Fullstack Blog Demo with PostgreSQL & Kubernetes Observability",
+  title: "Next.js Blog CMS",
+  description: "Blog CMS Admin Panel integrated with Golang Blog API & MongoDB",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

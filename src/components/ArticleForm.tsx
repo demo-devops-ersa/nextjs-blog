@@ -9,11 +9,13 @@ export function ArticleForm() {
   const [author, setAuthor] = useState("");
   const [content, setContent] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!title.trim() || !content.trim()) return;
     setSubmitting(true);
+    setError("");
     try {
       const res = await fetch("/api/articles", {
         method: "POST",
@@ -25,7 +27,12 @@ export function ArticleForm() {
         setAuthor("");
         setContent("");
         router.refresh();
+      } else {
+        const data = await res.json().catch(() => ({}));
+        setError(data.error || `Failed to publish (HTTP ${res.status})`);
       }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to publish");
     } finally {
       setSubmitting(false);
     }
@@ -43,7 +50,12 @@ export function ArticleForm() {
         marginBottom: "2rem",
       }}
     >
-      <h2 style={{ margin: 0 }}>Publish New Article</h2>
+      <h2 style={{ margin: 0 }}>Publish New Post</h2>
+      {error && (
+        <p style={{ margin: 0, color: "#991b1b", background: "#fee2e2", padding: "0.5rem", borderRadius: "4px" }}>
+          {error}
+        </p>
+      )}
       <input
         placeholder="Title"
         value={title}
