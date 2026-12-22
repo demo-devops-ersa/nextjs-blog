@@ -7,27 +7,12 @@ services:
       - "${PORT:-3000}:3000"
     environment:
       PORT: 3000
-      DATABASE_URL: ${DATABASE_URL:-postgres://postgres:postgres@postgres:5432/nextjs_blog}
-    depends_on:
-      postgres:
-        condition: service_healthy
+      APP_ENV: ${APP_ENV:-local}
+      API_BASE_URL: ${API_BASE_URL:-http://host.docker.internal:8080}
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8080}
+      BLOG_URL: ${BLOG_URL:-http://localhost:8081}
+      CMS_URL: ${CMS_URL:-http://localhost:3000}
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     restart: unless-stopped
-
-  postgres:
-    image: postgres:16-alpine
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: nextjs_blog
-    ports:
-      - "5433:5432"
-    volumes:
-      - pg_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d nextjs_blog"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-
-volumes:
-  pg_data:
