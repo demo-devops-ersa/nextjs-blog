@@ -15,6 +15,14 @@ export function normalizeEnv(raw?: string): string {
   return "local";
 }
 
+function stripTrailingSlashes(url: string): string {
+  let end = url.length;
+  while (end > 0 && url[end - 1] === "/") {
+    end--;
+  }
+  return url.slice(0, end);
+}
+
 export function getAppConfig(): AppConfig {
   const appEnv = normalizeEnv(process.env.APP_ENV);
   const isRemoteEnv = appEnv === "dev" || appEnv === "test";
@@ -37,10 +45,10 @@ export function getAppConfig(): AppConfig {
 
   return {
     appEnv,
-    apiBaseUrl: apiBaseUrl.replace(/\/+$/, ""),
-    publicApiUrl: publicApiUrl.replace(/\/+$/, ""),
-    blogUrl: blogUrl.replace(/\/+$/, ""),
-    cmsUrl: cmsUrl.replace(/\/+$/, ""),
+    apiBaseUrl: stripTrailingSlashes(apiBaseUrl),
+    publicApiUrl: stripTrailingSlashes(publicApiUrl),
+    blogUrl: stripTrailingSlashes(blogUrl),
+    cmsUrl: stripTrailingSlashes(cmsUrl),
     adminApiKey: process.env.ADMIN_API_KEY?.trim() || "",
   };
 }
